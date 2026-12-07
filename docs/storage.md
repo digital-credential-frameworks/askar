@@ -96,4 +96,4 @@ With IAM authentication, such as for RDS Proxy, the database password is a token
 
 ### Case Study: AWS RDS Proxy Performance Improvement
 
-Refer to [openwallet-foundation/askar#195](https://github.com/openwallet-foundation/askar/issues/195) for in-depth insights and experiences on how AWS RDS Proxy contributed to enhancing database performance within the Aries Askar project. This issue contains valuable information, use cases, and considerations when implementing RDS Proxy.
+Refer to [digital-credential-frameworks/askar#195](https://github.com/digital-credential-frameworks/askar/issues/195) for in-depth insights and experiences on how AWS RDS Proxy contributed to enhancing database performance within the Aries Askar project. This issue contains valuable information, use cases, and considerations when implementing RDS Proxy.
