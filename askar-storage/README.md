@@ -9,7 +9,6 @@ The `askar-storage` crate provides storage backends for use by [`Askar`](https:/
 
 Licensed under either of
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/digital-credential-frameworks/askar/blob/main/LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
-- MIT license ([LICENSE-MIT](https://github.com/digital-credential-frameworks/askar/blob/main/LICENSE-MIT) or http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0 ([LICENSE](https://github.com/digital-credential-frameworks/askar/blob/main/LICENSE) or http://www.apache.org/licenses/LICENSE-2.0)
 
 at your option.
