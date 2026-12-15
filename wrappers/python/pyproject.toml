@@ -2,11 +2,11 @@
 name = "aries_askar"
 version = "0.6.0.dev2"
 description = "Python wrapper for the Aries Askar cryptographic library"
-authors = ["OpenWallet Foundation Askar Contributors"]
+authors = ["LF Decentralized Trust Askar Contributors"]
 readme = "README.md"
 license = "Apache-2.0"
-homepage = "https://github.com/openwallet-foundation/askar"
-repository = "https://github.com/openwallet-foundation/askar"
+homepage = "https://github.com/digital-credential-frameworks/askar"
+repository = "https://github.com/digital-credential-frameworks/askar"
 keywords = ["cryptography", "aries", "verifiable credentials"]
 include = [
     { path = "aries_askar/aries_askar.dll", format = [
