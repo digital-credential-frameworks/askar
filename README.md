@@ -1,7 +1,7 @@
 # askar
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/openwallet-foundation/askar/badge)](https://scorecard.dev/viewer/?uri=github.com/openwallet-foundation/askar)
-[![Unit Tests](https://github.com/openwallet-foundation/askar/actions/workflows/build.yml/badge.svg)](https://github.com/openwallet-foundation/askar/actions/workflows/build.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/digital-credential-frameworks/askar/badge)](https://scorecard.dev/viewer/?uri=github.com/digital-credential-frameworks/askar)
+[![Unit Tests](https://github.com/digital-credential-frameworks/askar/actions/workflows/build.yml/badge.svg)](https://github.com/digital-credential-frameworks/askar/actions/workflows/build.yml)
 [![Rust Crate](https://img.shields.io/crates/v/aries-askar.svg)](https://crates.io/crates/aries-askar)
 [![Rust Documentation](https://docs.rs/aries-askar/badge.svg)](https://docs.rs/aries-askar)
 [![Python Package](https://img.shields.io/pypi/v/aries_askar)](https://pypi.org/project/aries-askar/)
@@ -18,7 +18,7 @@ see this [storage] overview in the `docs` folder.
 
 Askar is implemented in Rust, with a C-compatible foreign function interface. This
 repository contains an additional Askar wrapper for Python. Wrappers for Javascript
-and React Native are located in the [askar-wrapper-javascript repository](https://github.com/openwallet-foundation/askar-wrapper-javascript).
+and React Native are located in the [askar-wrapper-javascript repository](https://github.com/digital-credential-frameworks/askar-wrapper-javascript).
 These wrappers are used by the [ACA-Py] and [Credo] frameworks respectively. Other
 wrappers are welcome.
 
@@ -33,7 +33,7 @@ star [Hamal in the constellation of Aries], the 50th brightest star in our sky.
 [PostgreSQL]: https://www.postgresql.org/
 [storage]: /docs/storage.md
 [ACA-Py]: https://github.com/openwallet-foundation/acapy
-[Credo]: https://github.com/openwallet-foundation/credo-ts
+[Credo]: https://github.com/digital-credential-frameworks/credo-ts
 [Hamal in the constellation of Aries]: https://www.star-facts.com/hamal/
 
 ## Askar Concepts Borrowed from the indy-wallet Implementation
@@ -69,7 +69,7 @@ what's happening with decentralized identity in British Columbia, please go to
 
 ## Contributing
 
-Pull requests are welcome! Please read our [contributions guide](https://github.com/openwallet-foundation/askar/blob/main/CONTRIBUTING.md) and submit your PRs. We enforce [developer certificate of origin](https://developercertificate.org/) (DCO) commit signing. See guidance [here](https://github.com/apps/dco).
+Pull requests are welcome! Please read our [contributions guide](https://github.com/digital-credential-frameworks/askar/blob/main/CONTRIBUTING.md) and submit your PRs. We enforce [developer certificate of origin](https://developercertificate.org/) (DCO) commit signing. See guidance [here](https://github.com/apps/dco).
 
 We also welcome issues submitted about problems you encounter in using `askar`.
 

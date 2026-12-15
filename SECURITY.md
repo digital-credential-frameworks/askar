@@ -3,7 +3,7 @@
 ## About this Document
 
 This document document defines how security vulnerability reporting is handled
-in this project. The approach aligns with the [OpenWallet Foundation's security vulnerability disclosure policy].
+in this project. The approach aligns with the [LF Decentralized Trust's security vulnerability disclosure policy].
 Please review that document to understand
 the basis of the security reporting for this project
 
@@ -16,7 +16,7 @@ If you are already familiar with what a security vulnerability disclosure policy
 is and are ready to report a vulnerability, please jump to [Report
 Intakes](#report-intakes).
 
-[OpenWallet Foundation's security vulnerability disclosure policy]: https://tac.openwallet.foundation/governance/security/
+[LF Decentralized Trust's security vulnerability disclosure policy]: https://lf-decentralized-trust.github.io/governance/governing-documents/security/
 
 ## What Is a Vulnerability Disclosure Policy?
 
@@ -41,7 +41,7 @@ finders to report through the following approved channel:
 
 - Open a [GitHub security vulnerability report]: Open a new draft security
   advisory from the [Security
-  Advisories](https://github.com/openwallet-foundation/askar/security/advisories)
+  Advisories](https://github.com/digital-credential-frameworks/askar/security/advisories)
   of the Askar repository. See [GitHub Security
   Advisories](#github-security-advisories) to learn more about the security
   infrastructure in GitHub.
@@ -52,7 +52,7 @@ finders to report through the following approved channel:
 
 The current security team is:
 
-| Name             | OWF Discord Chat ID | Area/Specialty     |
+| Name             | Discord Chat ID     | Area/Specialty     |
 | ---------------- | ------------------- | ------------------ |
 | Stephen Curran   | swcurran            | Generalist         |
 | Andrew Whitehead | andrewwhitehead     | Rust               |
@@ -62,9 +62,9 @@ The security team for this project must include at least three project
 Maintainers that agree to carry out the following duties and responsibilities.
 Members are added and removed from the team via approved Pull Requests to this
 repository. For additional background into the role of the security team, see
-the [People Infrastructure] section of the [OpenWallet Foundation's security vulnerability disclosure policy].
+the [People Infrastructure] section of the [LF Decentralized Trust's security vulnerability disclosure policy].
 
-[People Infrastructure]: https://tac.openwallet.foundation/governance/security#people-infrastructure
+[People Infrastructure]: https://lf-decentralized-trust.github.io/governance/governing-documents/security/#people-infrastructure
 
 **Responsibilities**:
 
@@ -96,7 +96,7 @@ and release, as described above.
 Discussions about each reported vulnerability are carried out in the
 private GitHub security advisory about the vulnerability.
 If necessary, a private channel specific to the issue may be created on the
-OpenWallet Foundation's Discord server with invited participants added to the
+LF Decentralized Trust's Discord server with invited participants added to the
 discussion.
 
 ## CNA/CVE Reporting
@@ -111,7 +111,7 @@ This project maintains a private embargo list.  If you wish to be added to the
 embargo list for a project, please email the members of the Security team
 (emails [above](#security-team)), including the project name and reason for
 being added to the embargo list. Requests will be assessed by the security team
-in conjunction with the appropriate OpenWallet Foundation staff, and a decision
+in conjunction with the appropriate LF Decentralized Trust staff, and a decision
 will be made whether to accommodate the request.
 
 ## GitHub Security Advisories
