@@ -4,6 +4,8 @@ env:
   RUST_VERSION: "1.94.0"
   RUST_NIGHTLY_VERSION: "nightly"
   TEST_FEATURES: "default"
+  # default features without postgres
+  MOBILE_FEATURES: "ffi,logger,migration,mldsa,sqlite"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -352,7 +354,7 @@ jobs:
 
       - name: Build
         run: |
-          cargo build --lib --release --target ${{matrix.target}}
+          cargo build --lib --release --target ${{matrix.target}} --no-default-features --features ${{ env.MOBILE_FEATURES }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -394,13 +396,7 @@ jobs:
       - name: Build
         run: |
           cargo install cross --git https://github.com/cross-rs/cross.git
-
-          # https://github.com/briansmith/ring/issues/1728
-          if [ "${{ matrix.target }}" = "aarch64-linux-android" ]; then
-            export CFLAGS="-D__ARM_ARCH=8"
-          fi
-
-          cross build --lib --release --target ${{matrix.target}}
+          cross build --lib --release --target ${{matrix.target}} --no-default-features --features ${{ env.MOBILE_FEATURES }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
