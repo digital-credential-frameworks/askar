@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "aries-askar"
-version = "0.6.0"
+version = "0.6.1-dev.1"
 dependencies = [
  "askar-crypto",
  "askar-storage",
