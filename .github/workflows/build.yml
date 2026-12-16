@@ -517,7 +517,7 @@ jobs:
   build-success:
     # see https://github.community/t/status-check-for-a-matrix-jobs/127354/7
     name: Successful build
-    needs: [tests, build-release, build-py]
+    needs: [tests, build-release, build-py, build-ios, build-android]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
