@@ -427,6 +427,8 @@ jobs:
 
       - name: Fetch static libraries
         uses: actions/download-artifact@v8
+        with:
+          pattern: "library-*-apple-ios*"
 
       - run: >
           ./build-xcframework.sh library-aarch64-apple-ios \
@@ -455,6 +457,8 @@ jobs:
     steps:
       - name: Fetch libraries
         uses: actions/download-artifact@v8
+        with:
+          pattern: "library-*-linux-android*"
 
       - run: |
           sudo mkdir ./libs
@@ -517,7 +521,14 @@ jobs:
   build-success:
     # see https://github.community/t/status-check-for-a-matrix-jobs/127354/7
     name: Successful build
-    needs: [tests, build-release, build-py, build-ios, build-android]
+    needs:
+      - tests
+      - build-release
+      - build-py
+      - build-ios
+      - build-android
+      - create-ios-xcframework
+      - create-android-library
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
