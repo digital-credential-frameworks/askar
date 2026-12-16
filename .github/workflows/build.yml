@@ -356,6 +356,18 @@ jobs:
         run: |
           cargo build --lib --release --target ${{matrix.target}} --no-default-features --features ${{ env.MOBILE_FEATURES }}
 
+      # a static library only shows undefined symbols when an app links it
+      - name: Link test app
+        run: |
+          case ${{ matrix.target }} in
+            aarch64-apple-ios) sdk=iphoneos; triple=arm64-apple-ios12.0 ;;
+            aarch64-apple-ios-sim) sdk=iphonesimulator; triple=arm64-apple-ios12.0-simulator ;;
+            x86_64-apple-ios) sdk=iphonesimulator; triple=x86_64-apple-ios12.0-simulator ;;
+          esac
+          echo 'char *askar_version(void); int main(void) { return !askar_version(); }' |
+            xcrun --sdk $sdk clang -target $triple -x c - -x none target/${{ matrix.target }}/release/libaries_askar.a \
+              -framework CoreFoundation -liconv -Wl,-all_load -o "$RUNNER_TEMP/link-test"
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:

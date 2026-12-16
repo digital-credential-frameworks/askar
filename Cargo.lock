@@ -294,6 +294,7 @@ dependencies = [
  "tokio",
  "url",
  "uuid",
+ "whoami",
  "zeroize",
 ]
 

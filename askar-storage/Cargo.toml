@@ -23,7 +23,7 @@ default = ["all_backends", "log"]
 inspect = []
 migration = ["dep:rmp-serde", "dep:sqlx", "dep:sqlx-core", "sqlx?/macros"]
 pg_test = ["postgres"]
-postgres = ["dep:sqlx", "dep:sqlx-core", "sqlx?/postgres", "sqlx?/tls-rustls"]
+postgres = ["dep:sqlx", "dep:sqlx-core", "dep:whoami", "sqlx?/postgres", "sqlx?/tls-rustls"]
 sqlite = ["dep:sqlx", "dep:sqlx-core", "sqlx?/sqlite"]
 
 [dependencies]
@@ -64,6 +64,15 @@ version = "0.9"
 [dependencies.sqlx-core]
 # needed for the TransactionManager trait, which is not re-exported by sqlx
 version = "0.9"
+optional = true
+
+# sqlx-postgres enables whoami `std`, which references the macOS-only SCDynamicStoreCopyComputerName (#536)
+# remove once whoami limits that call to macOS
+# See https://github.com/ardaku/whoami/issues/266
+[target.'cfg(all(target_vendor = "apple", not(target_os = "macos")))'.dependencies.whoami]
+version = "2"
+default-features = false
+features = ["force-stub"]
 optional = true
 
 [dev-dependencies]
