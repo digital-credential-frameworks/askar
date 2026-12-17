@@ -28,6 +28,9 @@ pub enum ErrorKind {
     /// The requested record was not found
     NotFound,
 
+    /// The store backend rejected the credentials, e.g. an expired or rotated database password
+    Unauthorized,
+
     /// An unexpected error occurred
     Unexpected,
 
@@ -46,6 +49,7 @@ impl ErrorKind {
             Self::Encryption => "Encryption error",
             Self::Input => "Input error",
             Self::NotFound => "Not found",
+            Self::Unauthorized => "Unauthorized",
             Self::Unexpected => "Unexpected error",
             Self::Unsupported => "Unsupported",
         }
@@ -160,6 +164,7 @@ impl From<StorageError> for Error {
             StorageErrorKind::Encryption => ErrorKind::Encryption,
             StorageErrorKind::Input => ErrorKind::Input,
             StorageErrorKind::NotFound => ErrorKind::NotFound,
+            StorageErrorKind::Unauthorized => ErrorKind::Unauthorized,
             StorageErrorKind::Unexpected => ErrorKind::Unexpected,
             StorageErrorKind::Unsupported => ErrorKind::Unsupported,
         };

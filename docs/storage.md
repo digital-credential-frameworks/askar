@@ -92,7 +92,11 @@ To leverage AWS RDS Proxy in the Aries Askar project:
 
 ### Short-lived passwords
 
-With IAM authentication, such as for RDS Proxy, the database password is a token that expires. Askar uses the password from the store URI for every new connection in the pool. Open connections keep working after the token expires, but new ones fail. Call `set_database_password` on the open store with a new token before the old one expires. Askar uses it for new connections, and leaves open connections as they are.
+With IAM authentication, such as for RDS Proxy, the database password is a token that expires. Askar uses the password from the store URI for every new connection in the pool. Open connections keep working after the token expires, but new ones fail with an `Unauthorized` error (code 9). Call `set_database_password` on the open store with a new token before the old one expires. Askar uses it for new connections, and leaves open connections as they are.
+
+When the username changes too, such as with the alternating users rotation of AWS Secrets Manager, call `set_database_credentials` with the new username and password. AWS Secrets Manager makes its clone user a member of the original user, so the clone can use the tables. A database that provision creates is owned by the user from the store URI at that time.
+
+Without a `schema` option in the store URI, Postgres looks for the tables in a schema named after the current user, and then in `public`. Both users find tables in `public`. For tables in another schema, run `ALTER DATABASE "<database>" SET search_path = "<schema>", public` once as the database owner, or set `schema` in the store URI. All profiles of a store share these tables, so this also covers a store with many profiles. For an existing store, `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows the schema.
 
 ### Case Study: AWS RDS Proxy Performance Improvement
 

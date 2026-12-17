@@ -647,6 +647,36 @@ pub extern "C" fn askar_store_set_database_password(
 }
 
 #[no_mangle]
+pub extern "C" fn askar_store_set_database_credentials(
+    handle: StoreHandle,
+    username: FfiStr<'_>,
+    password: FfiStr<'_>,
+    cb: Option<extern "C" fn(cb_id: CallbackId, err: ErrorCode)>,
+    cb_id: CallbackId,
+) -> ErrorCode {
+    catch_err! {
+        trace!("Set database credentials");
+        let cb = cb.ok_or_else(|| err_msg!("No callback provided"))?;
+        let username = username.into_opt_string().ok_or_else(|| err_msg!("Database username not provided"))?;
+        let password = password.into_opt_string().ok_or_else(|| err_msg!("Database password not provided"))?;
+        let cb = EnsureCallback::new(move |result|
+            match result {
+                Ok(_) => cb(cb_id, ErrorCode::Success),
+                Err(err) => cb(cb_id, set_last_error(Some(err))),
+            }
+        );
+        spawn_ok(async move {
+            let result = async {
+                let store = handle.load().await?;
+                store.set_database_credentials(&username, &password)
+            }.await;
+            cb.resolve(result);
+        });
+        Ok(ErrorCode::Success)
+    }
+}
+
+#[no_mangle]
 pub extern "C" fn askar_store_copy(
     handle: StoreHandle,
     target_uri: FfiStr<'_>,

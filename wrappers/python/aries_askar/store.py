@@ -491,6 +491,16 @@ class Store:
         """
         await bindings.store_set_database_password(self._handle, password)
 
+    async def set_database_credentials(self, username: str, password: str):
+        """
+        Set the username and password used to open new database connections.
+
+        Connections that are already open are not affected. Only PostgreSQL
+        stores support this. Other stores raise an `AskarError` with code
+        `UNSUPPORTED`.
+        """
+        await bindings.store_set_database_credentials(self._handle, username, password)
+
     async def copy_to(
         self,
         target_uri: str,

@@ -11,8 +11,8 @@ use futures_lite::{
 
 use sqlx::{
     pool::PoolConnection,
-    postgres::{PgPool, Postgres},
-    Acquire, Row,
+    postgres::{PgDatabaseError, PgPool, Postgres},
+    Acquire, Error as SqlxError, Row,
 };
 
 use super::{
@@ -103,6 +103,12 @@ const TAG_REPLACE_QUERY: &str = "WITH new AS (
     SELECT $1, new.name, new.value, new.plaintext
     FROM new LEFT JOIN old USING (name, value, plaintext, n)
     WHERE old.n IS NULL";
+
+/// Whether Postgres rejected the credentials: SQLSTATE class 28 is invalid authorization specification
+pub(crate) fn is_unauthorized(err: &SqlxError) -> bool {
+    matches!(err, SqlxError::Database(err)
+        if err.try_downcast_ref::<PgDatabaseError>().is_some_and(|err| err.code().starts_with("28")))
+}
 
 /// A PostgreSQL database store
 pub struct PostgresBackend {
@@ -306,6 +312,18 @@ impl Backend for PostgresBackend {
             .connect_options()
             .as_ref()
             .clone()
+            .password(password);
+        self.conn_pool.set_connect_options(options);
+        Ok(())
+    }
+
+    fn set_database_credentials(&self, username: &str, password: &str) -> Result<(), Error> {
+        let options = self
+            .conn_pool
+            .connect_options()
+            .as_ref()
+            .clone()
+            .username(username)
             .password(password);
         self.conn_pool.set_connect_options(options);
         Ok(())

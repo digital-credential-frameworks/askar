@@ -87,6 +87,12 @@ impl Store {
         Ok(self.0.set_database_password(password)?)
     }
 
+    /// Set the username and password used to open new database connections.
+    /// Connections that are already open are not affected.
+    pub fn set_database_credentials(&self, username: &str, password: &str) -> Result<(), Error> {
+        Ok(self.0.set_database_credentials(username, password)?)
+    }
+
     /// Copy to a new store instance using a database URL
     pub async fn copy_to(
         &self,

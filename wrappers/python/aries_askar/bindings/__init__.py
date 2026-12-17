@@ -197,6 +197,19 @@ async def store_set_default_profile(handle: StoreHandle, profile: str):
     )
 
 
+async def store_set_database_credentials(
+    handle: StoreHandle, username: str, password: str
+):
+    """Set the username and password used to open new database connections."""
+    await invoke_async(
+        "askar_store_set_database_credentials",
+        (StoreHandle, FfiStr, FfiStr),
+        handle,
+        username,
+        password,
+    )
+
+
 async def store_set_database_password(handle: StoreHandle, password: str):
     """Set the password used to open new database connections."""
     await invoke_async(

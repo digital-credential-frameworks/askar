@@ -27,6 +27,7 @@ enum ErrorCode
   NotFound = 6,
   Unexpected = 7,
   Unsupported = 8,
+  Unauthorized = 9,
   Custom = 100,
 };
 #ifndef __cplusplus
@@ -689,6 +690,12 @@ ErrorCode askar_store_rename_profile(StoreHandle handle,
                                      FfiStr to_profile,
                                      void (*cb)(CallbackId cb_id, ErrorCode err, int8_t renamed),
                                      CallbackId cb_id);
+
+ErrorCode askar_store_set_database_credentials(StoreHandle handle,
+                                               FfiStr username,
+                                               FfiStr password,
+                                               void (*cb)(CallbackId cb_id, ErrorCode err),
+                                               CallbackId cb_id);
 
 ErrorCode askar_store_set_database_password(StoreHandle handle,
                                             FfiStr password,

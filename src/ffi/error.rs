@@ -19,6 +19,7 @@ pub enum ErrorCode {
     NotFound = 6,
     Unexpected = 7,
     Unsupported = 8,
+    Unauthorized = 9,
     Custom = 100,
 }
 
@@ -32,6 +33,7 @@ impl From<ErrorKind> for ErrorCode {
             ErrorKind::Encryption => ErrorCode::Encryption,
             ErrorKind::Input => ErrorCode::Input,
             ErrorKind::NotFound => ErrorCode::NotFound,
+            ErrorKind::Unauthorized => ErrorCode::Unauthorized,
             ErrorKind::Unexpected => ErrorCode::Unexpected,
             ErrorKind::Unsupported => ErrorCode::Unsupported,
         }
