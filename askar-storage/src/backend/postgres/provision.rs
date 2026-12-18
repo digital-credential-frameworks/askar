@@ -191,7 +191,19 @@ impl PostgresStoreOptions {
 
     pub(crate) async fn create_db_pool(&self) -> Result<PgPool, Error> {
         // try connecting normally in case the database exists
-        match self.pool().await {
+        let connected = async {
+            let pool = self.pool().await?;
+            // RDS Proxy accepts the login and only reports a missing database on the first query
+            let mut conn = pool.acquire().await?;
+            if let Err(err) = conn.execute("SELECT 1").await {
+                drop(conn);
+                pool.close().await;
+                return Err(err);
+            }
+            conn.return_to_pool().await;
+            Ok(pool)
+        };
+        match connected.await {
             Ok(pool) => Ok(pool),
             // Postgres checks the credentials before the database, so creating it would not help
             Err(err) if ErrorKind::from_sqlx(&err) == ErrorKind::Unauthorized => {
@@ -199,9 +211,10 @@ impl PostgresStoreOptions {
             }
             Err(SqlxError::Database(_)) => {
                 // a direct postgres connection reports a missing database as 3D000
-                // (invalid catalog name). poolers like PgPool-II and RDS Proxy report
-                // XX000 instead, since they cannot open a session to a database that is
-                // not there. the exact code depends on the pooler, so on any database
+                // (invalid catalog name). poolers like PgPool-II report XX000 instead,
+                // since they cannot open a session to a database that is not there, and
+                // RDS Proxy reports 3D000 on the first query, which the check above
+                // runs. the exact code depends on the pooler, so on any database
                 // error, assume it may be missing and connect to the admin database to
                 // create it. if that does not help, the reconnect below returns the
                 // real error.
@@ -518,7 +531,13 @@ pub(crate) async fn open_db(
     )
     .fetch_all(conn.as_mut())
     .await
-    .map_err(err_map!(Backend, "Error fetching store configuration"))?;
+    .map_err(|err| match &err {
+        // RDS Proxy accepts the login and only reports a missing database on the first query
+        SqlxError::Database(db_err) if db_err.code() == Some(Cow::Borrowed("3D000")) => {
+            err_msg!(NotFound, "The requested database was not found")
+        }
+        _ => err_msg!(Backend, "Error fetching store configuration").with_cause(err),
+    })?;
     for row in config {
         match row.try_get(0)? {
             "default_profile" => {
