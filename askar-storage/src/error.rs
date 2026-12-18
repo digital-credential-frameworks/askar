@@ -27,7 +27,7 @@ pub enum ErrorKind {
     /// The requested record was not found
     NotFound,
 
-    /// The store backend rejected the credentials, e.g. an expired or rotated database password
+    /// The store backend refused the login, e.g. with expired or rotated credentials
     Unauthorized,
 
     /// An unexpected error occurred
@@ -54,7 +54,7 @@ impl ErrorKind {
         }
     }
 
-    /// `Unauthorized` when Postgres rejected the credentials, `Backend` for any other sqlx error
+    /// `Unauthorized` when Postgres refused the login, `Backend` for any other sqlx error
     #[cfg(any(feature = "postgres", feature = "sqlite"))]
     pub(crate) fn from_sqlx(err: &sqlx::Error) -> Self {
         match err {

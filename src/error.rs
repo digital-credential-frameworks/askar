@@ -28,7 +28,7 @@ pub enum ErrorKind {
     /// The requested record was not found
     NotFound,
 
-    /// The store backend rejected the credentials, e.g. an expired or rotated database password
+    /// The store backend refused the login, e.g. with expired or rotated credentials
     Unauthorized,
 
     /// An unexpected error occurred

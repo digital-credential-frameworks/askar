@@ -104,10 +104,21 @@ const TAG_REPLACE_QUERY: &str = "WITH new AS (
     FROM new LEFT JOIN old USING (name, value, plaintext, n)
     WHERE old.n IS NULL";
 
-/// Whether Postgres rejected the credentials: SQLSTATE class 28 is invalid authorization specification
+/// Whether the server refused the login
 pub(crate) fn is_unauthorized(err: &SqlxError) -> bool {
     matches!(err, SqlxError::Database(err)
-        if err.try_downcast_ref::<PgDatabaseError>().is_some_and(|err| err.code().starts_with("28")))
+        if err.try_downcast_ref::<PgDatabaseError>().is_some_and(|err| is_refused_login(err.code(), err.message())))
+}
+
+/// SQLSTATE class 28 is invalid authorization specification. PgBouncer reports its own login
+/// failures as 08P01, which also covers unrelated errors, so those are matched by message.
+fn is_refused_login(code: &str, message: &str) -> bool {
+    code.starts_with("28")
+        || (code == "08P01"
+            && matches!(
+                message,
+                "password authentication failed" | "SASL authentication failed" | "no such user"
+            ))
 }
 
 /// A PostgreSQL database store
@@ -936,5 +947,26 @@ mod tests {
             &replace_arg_placeholders::<PostgresBackend>("This $$ is $10 a $$ string!", 3),
             "This $3 is $12 a $5 string!",
         );
+    }
+
+    #[test]
+    fn refused_login() {
+        assert!(is_refused_login(
+            "28P01",
+            "password authentication failed for user \"app\""
+        ));
+        assert!(is_refused_login(
+            "28000",
+            "PAM authentication failed for user \"app\""
+        ));
+        assert!(is_refused_login("08P01", "SASL authentication failed"));
+        assert!(!is_refused_login(
+            "08P01",
+            "no more connections allowed (max_client_conn)"
+        ));
+        assert!(!is_refused_login(
+            "3D000",
+            "database \"app\" does not exist"
+        ));
     }
 }

@@ -117,7 +117,7 @@ How many new IAM logins per second an instance accepts depends on its resources.
 
 #### AWS Secrets Manager
 
-Read the secret when you open the store. When a new connection fails with `Unauthorized`, read the secret again, set the credentials on the store and retry. If the secret still has the old credentials, retry after a short delay.
+Read the secret when you open the store. When a new connection fails with `Unauthorized`, read the secret again, set the credentials on the store and retry. If the secret still has the old credentials, retry after a short delay. Stop after a few retries, because `Unauthorized` covers every refused login, including `pg_hba.conf` rejections that new credentials don't fix.
 
 With single user rotation, only the password changes, so call `set_database_password`. The rotation changes the password in the database shortly before it updates the secret. New connections can fail in between, and the retry covers that.
 
@@ -132,7 +132,9 @@ The rotation function makes the clone a member of `<user>`, and gives it nothing
    ALTER DATABASE "<database>" SET search_path = "<user>", public;
    ```
 
-   A store provisioned before Askar 0.3.0 has its tables in `public` and doesn't need it. `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows where they are. The `schema` option in the store URI does the same, but Askar sends it when it opens a connection, and a pooler may refuse it.
+   Without it, the clone doesn't see the tables. Its new connections fail with `relation "items" does not exist`, and `provision` as the clone creates a second, empty store in `<user>_clone` without an error, instead of opening the existing one.
+
+   A store provisioned before Askar 0.3.0 has its tables in `public` and doesn't need it. `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows where they are. The `schema` option in the store URI does the same, but Askar sends it when it opens a connection, and a pooler may refuse it. RDS Proxy does.
 
 #### Behind a connection pooler
 
