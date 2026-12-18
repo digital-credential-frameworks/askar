@@ -90,13 +90,55 @@ To leverage AWS RDS Proxy in the Aries Askar project:
 2. Update the application's database connection configuration to point to the RDS Proxy endpoint.
 3. Configure and fine-tune RDS Proxy settings based on your application's requirements and performance metrics.
 
-### Short-lived passwords
+### Rotating database credentials
 
-With IAM authentication, such as for RDS Proxy, the database password is a token that expires. Askar uses the password from the store URI for every new connection in the pool. Open connections keep working after the token expires, but new ones fail with an `Unauthorized` error (code 9). Call `set_database_password` on the open store with a new token before the old one expires. Askar uses it for new connections, and leaves open connections as they are.
+Askar logs in every new connection in its pool with the username and password from the store URI. Open connections keep working when the credentials change. A new connection with outdated credentials fails with an `Unauthorized` error (code 9). To update an open store, call:
 
-When the username changes too, such as with the alternating users rotation of AWS Secrets Manager, call `set_database_credentials` with the new username and password. AWS Secrets Manager makes its clone user a member of the original user, so the clone can use the tables. A database that provision creates is owned by the user from the store URI at that time.
+- `set_database_password` with a new password, such as an IAM token.
+- `set_database_credentials` with a new username and password.
 
-Without a `schema` option in the store URI, Postgres looks for the tables in a schema named after the current user, and then in `public`. Both users find tables in `public`. For tables in another schema, run `ALTER DATABASE "<database>" SET search_path = "<schema>", public` once as the database owner, or set `schema` in the store URI. All profiles of a store share these tables, so this also covers a store with many profiles. For an existing store, `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows the schema.
+Both apply to new connections only, and keep the other options from the store URI. SQLite stores return `Unsupported`.
+
+On AWS, the options are:
+
+- With IAM authentication, nothing rotates. The password is a token that the app regenerates before it expires.
+- With alternating users, the previous user stays valid until the next rotation, so a client with its credentials can still log in.
+- With single user rotation, new connections can fail for a short time during each rotation.
+
+For no downtime, use IAM authentication or alternating users. RDS Proxy doesn't support alternating users, so behind RDS Proxy use IAM authentication end to end.
+
+#### AWS IAM authentication
+
+The password is an IAM token that expires after 15 minutes. Generate a new token and call `set_database_password` before the current one expires.
+
+For PostgreSQL, a user with the `rds_iam` role can only log in with IAM. Give IAM authentication its own user, or move all clients of that user at once.
+
+How many new IAM logins per second an instance accepts depends on its resources. Askar keeps connections open in its pool, so this matters only for many short-lived processes, such as Lambdas. RDS Proxy takes that load off the database.
+
+#### AWS Secrets Manager
+
+Read the secret when you open the store. When a new connection fails with `Unauthorized`, read the secret again, set the credentials on the store and retry. If the secret still has the old credentials, retry after a short delay.
+
+With single user rotation, only the password changes, so call `set_database_password`. The rotation changes the password in the database shortly before it updates the secret. New connections can fail in between, and the retry covers that.
+
+With [alternating users rotation](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html), the secret switches between `<user>` and `<user>_clone`. Each rotation changes the password of the user that the secret doesn't hold, so both users stay valid after a rotation. Take the username and password from the same read of the secret, and call `set_database_credentials`.
+
+The rotation function makes the clone a member of `<user>`, and gives it nothing else. The clone can use what `<user>` owns. `<user>` can't use what the clone creates, and the clone can't create databases. This needs two steps:
+
+1. Provision stores only while the secret holds `<user>`. Askar makes the user in the store URI the owner of the database and tables it creates, so after the next rotation `<user>` can't use a store that the clone provisioned, whatever its schema. With a single store (containing possibly multiple profiles), that's only the first start, because a profile is just rows in the store's tables. With a database per store, such as one per tenant, new stores can't be created while the secret holds the clone.
+2. Let both users find the tables. Askar 0.3.0 and later create them in a schema named after the user that provisions the store, and the clone only looks in `<user>_clone` and `public`. Run this once for each store database, as `<user>`:
+
+   ```sql
+   ALTER DATABASE "<database>" SET search_path = "<user>", public;
+   ```
+
+   A store provisioned before Askar 0.3.0 has its tables in `public` and doesn't need it. `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows where they are. The `schema` option in the store URI does the same, but Askar sends it when it opens a connection, and a pooler may refuse it.
+
+#### Behind a connection pooler
+
+RDS Proxy logs in to the database with IAM, or with a Secrets Manager secret per database user. With [end-to-end IAM authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-iam-setup.html), the proxy uses IAM and nothing rotates. Askar connects to the proxy with an IAM token generated for the proxy endpoint, as above. With secrets, the proxy [doesn't support alternating users](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_turn-on-for-db.html), so only single user rotation is left. Askar still connects to the proxy with IAM, and only handles the token.
+
+PgBouncer uses the passwords in its `auth_file` to check clients and to log in to Postgres. Its `auth_query` can read them from Postgres instead, but not on RDS, which blocks reading `pg_authid`. Update the file on every rotation, with both users for alternating users. PgBouncer also refuses startup parameters it doesn't track, which can include the `search_path` from the `schema` option (see [`track_extra_parameters`](https://www.pgbouncer.org/config.html#track_extra_parameters)). The `ALTER DATABASE` setting works with any pooler.
 
 ### Case Study: AWS RDS Proxy Performance Improvement
 
