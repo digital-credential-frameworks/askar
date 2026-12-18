@@ -126,21 +126,31 @@ With [alternating users rotation](https://docs.aws.amazon.com/secretsmanager/lat
 The rotation function makes the clone a member of `<user>`, and gives it nothing else. The clone can use what `<user>` owns. `<user>` can't use what the clone creates, and the clone can't create databases. This needs two steps:
 
 1. Provision stores only while the secret holds `<user>`. Askar makes the user in the store URI the owner of the database and tables it creates, so after the next rotation `<user>` can't use a store that the clone provisioned, whatever its schema. With a single store (containing possibly multiple profiles), that's only the first start, because a profile is just rows in the store's tables. With a database per store, such as one per tenant, new stores can't be created while the secret holds the clone.
-2. Let both users find the tables. Askar 0.3.0 and later create them in a schema named after the user that provisions the store, and the clone only looks in `<user>_clone` and `public`. Run this once for each store database, as `<user>`:
+2. Let both users find the tables. Askar 0.3.0 and later create them in a schema named after the user that provisions the store, and the clone only looks in `<user>_clone` and `public`. Without a fix, the clone doesn't see the tables. Its new connections fail with `relation "items" does not exist`, and `provision` as the clone creates a second, empty store in `<user>_clone` without an error, instead of opening the existing one. Fix it in one of two ways:
 
-   ```sql
-   ALTER DATABASE "<database>" SET search_path = "<user>", public;
-   ```
+   - Set the search path of each store database, once, as `<user>`:
 
-   Without it, the clone doesn't see the tables. Its new connections fail with `relation "items" does not exist`, and `provision` as the clone creates a second, empty store in `<user>_clone` without an error, instead of opening the existing one.
+     ```sql
+     ALTER DATABASE "<database>" SET search_path = "<user>", public;
+     ```
 
-   A store provisioned before Askar 0.3.0 has its tables in `public` and doesn't need it. `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows where they are. The `schema` option in the store URI does the same, but Askar sends it when it opens a connection, and a pooler may refuse it. RDS Proxy does.
+   - Let the clone act as `<user>`. Run this once as the master user, before the first rotation. The rotation function then only changes the clone's password. If rotation already created the clone, run only the last statement.
+
+     ```sql
+     CREATE ROLE "<user>_clone" LOGIN;
+     GRANT "<user>" TO "<user>_clone";
+     ALTER ROLE "<user>_clone" SET role = "<user>";
+     ```
+
+     At every login, the clone switches to `<user>`, so `"$user"` in the search path finds the tables. It also makes everything the clone creates belong to `<user>`, such as tables from the application's migrations. This covers all databases at once.
+
+   A store provisioned before Askar 0.3.0 has its tables in `public` and doesn't need either. `SELECT table_schema FROM information_schema.tables WHERE table_name = 'config'` shows where they are. The `schema` option in the store URI also sets the search path, but Askar sends it when it opens a connection, and a pooler may refuse it. RDS Proxy does.
 
 #### Behind a connection pooler
 
 RDS Proxy logs in to the database with IAM, or with a Secrets Manager secret per database user. With [end-to-end IAM authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-iam-setup.html), the proxy uses IAM and nothing rotates. Askar connects to the proxy with an IAM token generated for the proxy endpoint, as above. With secrets, the proxy [doesn't support alternating users](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_turn-on-for-db.html), so only single user rotation is left. Askar still connects to the proxy with IAM, and only handles the token.
 
-PgBouncer uses the passwords in its `auth_file` to check clients and to log in to Postgres. Its `auth_query` can read them from Postgres instead, but not on RDS, which blocks reading `pg_authid`. Update the file on every rotation, with both users for alternating users. PgBouncer also refuses startup parameters it doesn't track, which can include the `search_path` from the `schema` option (see [`track_extra_parameters`](https://www.pgbouncer.org/config.html#track_extra_parameters)). The `ALTER DATABASE` setting works with any pooler.
+PgBouncer uses the passwords in its `auth_file` to check clients and to log in to Postgres. Its `auth_query` can read them from Postgres instead, but not on RDS, which blocks reading `pg_authid`. Update the file on every rotation, with both users for alternating users. PgBouncer also refuses startup parameters it doesn't track, which can include the `search_path` from the `schema` option (see [`track_extra_parameters`](https://www.pgbouncer.org/config.html#track_extra_parameters)). Both fixes from step 2 are stored in the database, so they work with any pooler.
 
 ### Case Study: AWS RDS Proxy Performance Improvement
 
