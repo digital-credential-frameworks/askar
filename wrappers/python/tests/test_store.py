@@ -10,6 +10,7 @@ import pytest_asyncio
 
 from aries_askar import (
     AskarError,
+    AskarErrorCode,
     KeyAlg,
     Key,
     Store,
@@ -483,6 +484,26 @@ async def test_set_database_password(store: Store):
     else:
         with raises(AskarError, match="not supported"):
             await store.set_database_password("password")
+
+
+async def test_set_database_credentials(store: Store):
+    if TEST_STORE_URI.startswith("postgres"):
+        uri = urlparse(TEST_STORE_URI)
+        await store.set_database_credentials(uri.username, uri.password)
+        async with store.session() as session:
+            assert await session.count(TEST_ENTRY["category"]) == 0
+    else:
+        with raises(AskarError, match="not supported"):
+            await store.set_database_credentials("user", "password")
+
+
+@mark.skipif(not TEST_STORE_URI.startswith("postgres"), reason="Postgres only")
+async def test_open_wrong_password(store: Store):
+    password = urlparse(TEST_STORE_URI).password
+    uri = TEST_STORE_URI.replace(f":{password}@", ":wrong-password@")
+    with raises(AskarError) as err:
+        await Store.open(uri, "raw", raw_key())
+    assert err.value.code == AskarErrorCode.UNAUTHORIZED
 
 
 async def test_open_connections(store: Store):

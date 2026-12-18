@@ -27,6 +27,9 @@ pub enum ErrorKind {
     /// The requested record was not found
     NotFound,
 
+    /// The store backend refused the login, e.g. with expired or rotated credentials
+    Unauthorized,
+
     /// An unexpected error occurred
     Unexpected,
 
@@ -45,8 +48,19 @@ impl ErrorKind {
             Self::Encryption => "Encryption error",
             Self::Input => "Input error",
             Self::NotFound => "Not found",
+            Self::Unauthorized => "Unauthorized",
             Self::Unexpected => "Unexpected error",
             Self::Unsupported => "Unsupported",
+        }
+    }
+
+    /// `Unauthorized` when Postgres refused the login, `Backend` for any other sqlx error
+    #[cfg(any(feature = "postgres", feature = "sqlite"))]
+    pub(crate) fn from_sqlx(err: &sqlx::Error) -> Self {
+        match err {
+            #[cfg(feature = "postgres")]
+            err if crate::backend::postgres::is_unauthorized(err) => Self::Unauthorized,
+            _ => Self::Backend,
         }
     }
 }
@@ -147,7 +161,7 @@ impl From<ErrorKind> for Error {
 #[cfg(any(feature = "postgres", feature = "sqlite"))]
 impl From<sqlx::Error> for Error {
     fn from(err: sqlx::Error) -> Self {
-        Error::from(ErrorKind::Backend).with_cause(err)
+        Error::from(ErrorKind::from_sqlx(&err)).with_cause(err)
     }
 }
 

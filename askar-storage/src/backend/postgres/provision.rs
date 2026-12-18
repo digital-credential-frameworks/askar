@@ -12,7 +12,7 @@ use crate::{
         db_utils::{init_keys, random_profile_name},
         ManageBackend,
     },
-    error::Error,
+    error::{Error, ErrorKind},
     future::{timeout, unblock, BoxFuture},
     options::IntoOptions,
     protect::{KeyCache, PassKey, ProfileId, StoreKeyMethod, StoreKeyReference},
@@ -205,6 +205,10 @@ impl PostgresStoreOptions {
         };
         match connected.await {
             Ok(pool) => Ok(pool),
+            // Postgres checks the credentials before the database, so creating it would not help
+            Err(err) if ErrorKind::from_sqlx(&err) == ErrorKind::Unauthorized => {
+                Err(err_msg!(Unauthorized, "Error opening database").with_cause(err))
+            }
             Err(SqlxError::Database(_)) => {
                 // a direct postgres connection reports a missing database as 3D000
                 // (invalid catalog name). poolers like PgPool-II report XX000 instead,
@@ -216,10 +220,13 @@ impl PostgresStoreOptions {
                 // real error.
                 let mut admin_conn = PgConnection::connect(self.admin_uri.as_ref())
                     .await
-                    .map_err(err_map!(
-                        Backend,
-                        "Error creating admin connection to database"
-                    ))?;
+                    .map_err(|err| {
+                        Error::from_msg(
+                            ErrorKind::from_sqlx(&err),
+                            "Error creating admin connection to database",
+                        )
+                        .with_cause(err)
+                    })?;
                 // self.name and self.username are validated identifiers
                 let create_q = format!(
                     "CREATE DATABASE \"{}\" OWNER \"{}\"",
@@ -343,7 +350,11 @@ impl PostgresStoreOptions {
                 // this indicates that the database does not exist
                 Err(err_msg!(NotFound, "The requested database was not found"))
             }
-            Err(err) => Err(err_msg!(Backend, "Error connecting to database pool").with_cause(err)),
+            Err(err) => Err(Error::from_msg(
+                ErrorKind::from_sqlx(&err),
+                "Error connecting to database pool",
+            )
+            .with_cause(err)),
         }?;
         open_db(pool, method, pass_key, profile, self.host, self.name).await
     }
@@ -352,10 +363,13 @@ impl PostgresStoreOptions {
     pub async fn remove(self) -> Result<bool, Error> {
         let mut admin_conn = PgConnection::connect(self.admin_uri.as_ref())
             .await
-            .map_err(err_map!(
-                Backend,
-                "Error creating admin connection to database"
-            ))?;
+            .map_err(|err| {
+                Error::from_msg(
+                    ErrorKind::from_sqlx(&err),
+                    "Error creating admin connection to database",
+                )
+                .with_cause(err)
+            })?;
         // any character except NUL is allowed in an identifier.
         // double quotes must be escaped, but we just disallow those
         let drop_q = format!("DROP DATABASE \"{}\"", self.name);

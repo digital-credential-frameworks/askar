@@ -5,7 +5,7 @@ use std::str::FromStr;
 use sqlx::{postgres::PgConnectOptions, Connection, PgConnection, Row};
 
 use super::RawProfile;
-use crate::{backend::postgres::PostgresStoreOptions, Error};
+use crate::{backend::postgres::PostgresStoreOptions, Error, ErrorKind};
 
 const EXPIRED_SQL: &str = "(i.expiry IS NOT NULL AND i.expiry <= CURRENT_TIMESTAMP)";
 
@@ -20,9 +20,9 @@ pub async fn open(uri: &str) -> Result<PgConnection, Error> {
     if let Some(schema) = &options.schema {
         connect = connect.options([("search_path", schema.as_str())]);
     }
-    let mut connection = PgConnection::connect_with(&connect)
-        .await
-        .map_err(err_map!(Backend, "Error opening Postgres store"))?;
+    let mut connection = PgConnection::connect_with(&connect).await.map_err(|err| {
+        Error::from_msg(ErrorKind::from_sqlx(&err), "Error opening Postgres store").with_cause(err)
+    })?;
     sqlx::query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
         .execute(&mut connection)
         .await

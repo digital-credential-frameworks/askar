@@ -112,6 +112,11 @@ impl<B: Backend> Backend for WrapBackend<B> {
     }
 
     #[inline]
+    fn set_database_credentials(&self, username: &str, password: &str) -> Result<(), Error> {
+        self.0.set_database_credentials(username, password)
+    }
+
+    #[inline]
     fn close(&self) -> BoxFuture<'_, Result<(), Error>> {
         self.0.close()
     }
@@ -201,6 +206,11 @@ impl Backend for AnyBackend {
     #[inline]
     fn set_database_password(&self, password: &str) -> Result<(), Error> {
         self.0.set_database_password(password)
+    }
+
+    #[inline]
+    fn set_database_credentials(&self, username: &str, password: &str) -> Result<(), Error> {
+        self.0.set_database_credentials(username, password)
     }
 
     #[inline]

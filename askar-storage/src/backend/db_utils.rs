@@ -11,7 +11,7 @@ use sqlx_core::transaction::TransactionManager;
 
 use crate::{
     entry::{EncEntryTag, Entry, EntryKind, EntryTag, TagFilter},
-    error::Error,
+    error::{Error, ErrorKind},
     future::{spawn_ok, timeout, BoxFuture},
     protect::{EntryEncryptor, KeyCache, PassKey, ProfileId, ProfileKey, StoreKey, StoreKeyMethod},
     wql::{
@@ -113,10 +113,13 @@ impl<DB: ExtDatabase> DbSession<DB> {
     {
         if let DbSessionState::Pending { pool, transaction } = &self.state {
             debug!("Acquire pool connection");
-            let mut conn = pool
-                .acquire()
-                .await
-                .map_err(err_map!(Backend, "Error acquiring pool connection"))?;
+            let mut conn = pool.acquire().await.map_err(|err| {
+                Error::from_msg(
+                    ErrorKind::from_sqlx(&err),
+                    "Error acquiring pool connection",
+                )
+                .with_cause(err)
+            })?;
             if *transaction {
                 debug!("Start transaction");
                 DB::start_transaction(&mut conn, false)

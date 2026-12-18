@@ -93,6 +93,15 @@ pub trait Backend: Debug + Send + Sync {
         ))
     }
 
+    /// Set the username and password used to open new database connections.
+    /// Connections that are already open are not affected.
+    fn set_database_credentials(&self, _username: &str, _password: &str) -> Result<(), Error> {
+        Err(err_msg!(
+            Unsupported,
+            "Setting the database credentials is not supported by this backend"
+        ))
+    }
+
     /// Close the store instance
     fn close(&self) -> BoxFuture<'_, Result<(), Error>>;
 }
